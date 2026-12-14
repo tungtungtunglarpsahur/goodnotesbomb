@@ -132,12 +132,24 @@ svg {
 
 .bgnet {
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
   z-index: 0;
   display: block;
   width: 100%;
-  height: 100%;
+  /* Stabile große Viewport-Höhe: die Adressleiste am Handy löst beim Scrollen kein Neu-Aufbauen aus. */
+  height: 100vh;
   pointer-events: none;
+  /* Eigene Compositor-Ebene, damit das Scrollen des Inhalts den Canvas nicht neu zeichnet. */
+  transform: translateZ(0);
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+@supports (height: 100lvh) {
+  .bgnet {
+    height: 100lvh;
+  }
 }
 
 /* ───────── Aufbau ───────── */

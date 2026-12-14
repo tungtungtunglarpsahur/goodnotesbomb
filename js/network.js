@@ -54,27 +54,44 @@ export function startNetwork(canvas) {
     };
   }
 
-  function resize() {
-    const rect = canvas.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    dpr = Math.min(2, window.devicePixelRatio || 1);
-    // Ändert sich die Fläche, wandern die vorhandenen Punkte anteilig mit.
-    const sx = w ? rect.width / w : 1;
-    const sy = h ? rect.height / h : 1;
+  let cssW = 0;
+  let cssH = 0;
+  let resizeRaf = 0;
+
+  function applySize() {
+    const vw = Math.round(canvas.clientWidth || innerWidth);
+    const vh = Math.round(canvas.clientHeight || innerHeight);
+    if (!vw || !vh) return;
+    // Breite gleich und nur die Höhe leicht anders (Adressleiste am Handy): nicht neu aufbauen.
+    if (vw === cssW && Math.abs(vh - cssH) < 160) return;
+    const sx = cssW ? vw / cssW : 1;
+    const sy = cssH ? vh / cssH : 1;
     for (const d of dots) {
       d.x *= sx;
       d.y *= sy;
     }
-    w = rect.width;
-    h = rect.height;
+    cssW = vw;
+    cssH = vh;
+    w = vw;
+    h = vh;
+    dpr = Math.min(1.5, window.devicePixelRatio || 1);
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
-    // viele Punkte, aber gedeckelt, damit auch große Schirme flüssig bleiben
-    const count = Math.round(Math.max(40, Math.min(140, (w * h) / 13000)));
+    // viele Punkte, aber gedeckelt, damit auch schwächere Geräte flüssig bleiben
+    const count = Math.round(Math.max(36, Math.min(110, (w * h) / 16000)));
     while (dots.length < count) dots.push(makeDot());
     dots.length = count;
     draw();
     schedule();
+  }
+
+  // Resize gebündelt auf einen Frame: verhindert Ruckeln, falls es doch mehrfach kommt.
+  function resize() {
+    if (resizeRaf) return;
+    resizeRaf = requestAnimationFrame(() => {
+      resizeRaf = 0;
+      applySize();
+    });
   }
 
   function step(dt, now) {
@@ -162,6 +179,8 @@ export function startNetwork(canvas) {
   }
 
   function onPointer(e) {
+    // Nur ein echter Zeiger (Maus) schiebt das Netz; Finger sollen beim Scrollen nichts stören.
+    if (e.pointerType && e.pointerType !== 'mouse') return;
     pointer.x = e.clientX;
     pointer.y = e.clientY;
     pointer.until = performance.now() + 900;
@@ -178,8 +197,8 @@ export function startNetwork(canvas) {
   reduced.addEventListener?.('change', schedule);
   addEventListener('pointermove', onPointer, { passive: true });
   addEventListener('pointerdown', onPointer, { passive: true });
-  addEventListener('resize', resize, { passive: true });
-  resize();
+  addEventListener('orientationchange', resize, { passive: true });
+  applySize();
 
   return {
     /** Sprengt die Punkte von einer Stelle im Fenster weg. */
