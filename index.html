@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Goodnotes Bomb – Bilder als .goodnotes-Datei</title>
+    <meta
+      name="description"
+      content="Mach aus einem oder mehreren Bildern ein Goodnotes-Dokument mit so vielen Seiten, wie du willst. Läuft komplett auf deinem Gerät."
+    />
+    <meta name="theme-color" content="#000000" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Goodnotes Bomb" />
+    <meta property="og:title" content="Goodnotes Bomb" />
+    <meta property="og:description" content="Bilder rein, Seitenzahl wählen, .goodnotes-Datei teilen." />
+    <meta property="og:type" content="website" />
+    <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="preload" href="/fonts/unbounded-sign.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/unbounded-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/instrument-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/css/style.css" />
+    <link rel="modulepreload" href="/js/goodnotes.js" />
+    <link rel="modulepreload" href="/js/vendor/fflate.js" />
+    <script type="module" src="/js/app.js"></script>
+  </head>
+  <body>
+    <div class="light" aria-hidden="true"></div>
+
+    <main class="shell">
+      <header class="hero">
+        <h1 class="sign" aria-label="Goodnotes Bomb">
+          <span class="sign__line" aria-hidden="true"><i>G</i><i>O</i><i>O</i><i>D</i><i>N</i><i>O</i><i>T</i><i>E</i><i>S</i></span>
+          <span class="sign__line" aria-hidden="true"><i>B</i><i>O</i><i>M</i><i>B</i></span>
+        </h1>
+        <p class="hero__lead">
+          Mach aus einem oder mehreren Bildern ein Goodnotes-Dokument mit so vielen Seiten, wie du willst.
+        </p>
+        <p class="hero__note">Alles passiert auf deinem Gerät. Kein Bild wird hochgeladen.</p>
+      </header>
+
+      <form class="deck" id="deck" novalidate>
+        <!-- Bilder -->
+        <section class="block" aria-labelledby="l-images">
+          <div class="block__head">
+            <h2 class="block__label" id="l-images">Bilder</h2>
+            <button class="link" type="button" id="clear" hidden>Alle entfernen</button>
+          </div>
+
+          <input class="sr" id="files" type="file" accept="image/*" multiple aria-label="Bilder auswählen" />
+          <label class="drop" id="drop" for="files" data-glow>
+            <span class="drop__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>
+            </span>
+            <span class="drop__title">Bilder auswählen</span>
+            <span class="drop__sub">Eins oder mehrere. <span class="only-hover">Du kannst sie auch hierher ziehen.</span></span>
+          </label>
+
+          <div class="shots" id="shots" hidden></div>
+
+          <div class="tools" id="tools" hidden>
+            <button class="btn btn--ghost" type="button" id="move-back">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+              Nach vorn
+            </button>
+            <button class="btn btn--ghost" type="button" id="move-forth">
+              Nach hinten
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+            </button>
+            <button class="btn btn--ghost" type="button" id="remove">Entfernen</button>
+          </div>
+          <p class="hint" id="shots-hint" hidden>Wähle ein Bild aus, um es zu verschieben oder zu entfernen.</p>
+        </section>
+
+        <!-- Seiten -->
+        <section class="block" aria-labelledby="l-pages">
+          <div class="block__head">
+            <h2 class="block__label" id="l-pages"><label for="pages">Seiten</label></h2>
+          </div>
+          <div class="stepper" data-glow>
+            <button class="round" type="button" id="minus" aria-label="Eine Seite weniger">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg>
+            </button>
+            <input
+              class="stepper__value"
+              id="pages"
+              type="text"
+              inputmode="numeric"
+              pattern="[0-9]*"
+              autocomplete="off"
+              maxlength="4"
+              value="1"
+              aria-describedby="pages-hint"
+            />
+            <button class="round" type="button" id="plus" aria-label="Eine Seite mehr">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+            </button>
+          </div>
+          <div class="chips" role="group" aria-label="Seitenzahl schnell wählen">
+            <button class="chip" type="button" data-pages="10">10</button>
+            <button class="chip" type="button" data-pages="50">50</button>
+            <button class="chip" type="button" data-pages="100">100</button>
+            <button class="chip" type="button" data-pages="500">500</button>
+            <button class="chip" type="button" data-pages="1000">1000</button>
+          </div>
+          <p class="hint" id="pages-hint">Höchstens 1000 Seiten.</p>
+          <ol class="seq" id="seq" aria-label="Seitenfolge" hidden></ol>
+        </section>
+
+        <!-- Name -->
+        <section class="block" aria-labelledby="l-name">
+          <div class="block__head">
+            <h2 class="block__label" id="l-name"><label for="name">Name</label></h2>
+          </div>
+          <div class="field" data-glow>
+            <input
+              class="field__input"
+              id="name"
+              type="text"
+              autocomplete="off"
+              autocapitalize="sentences"
+              spellcheck="false"
+              maxlength="80"
+              placeholder="Goodnotes Bomb"
+              enterkeyhint="done"
+            />
+            <span class="field__suffix" aria-hidden="true">.goodnotes</span>
+          </div>
+        </section>
+
+        <!-- Seitenformat -->
+        <section class="block" aria-labelledby="l-format">
+          <div class="block__head">
+            <h2 class="block__label" id="l-format">Seitenformat</h2>
+          </div>
+          <div class="seg" role="radiogroup" aria-labelledby="l-format">
+            <label class="seg__opt">
+              <input class="sr" type="radio" name="mode" value="original" checked />
+              <span>Wie das Bild</span>
+            </label>
+            <label class="seg__opt">
+              <input class="sr" type="radio" name="mode" value="a4" />
+              <span>A4</span>
+            </label>
+          </div>
+          <p class="hint" id="mode-hint">Jede Seite bekommt das Format ihres Bildes.</p>
+        </section>
+
+        <!-- Erstellen -->
+        <section class="block block--go" aria-live="polite">
+          <p class="notice" id="notice" role="alert" hidden></p>
+
+          <button class="go" type="submit" id="go" disabled aria-describedby="go-hint">
+            <span class="go__fill" aria-hidden="true"></span>
+            <span class="go__label" id="go-label">Datei erstellen</span>
+          </button>
+          <p class="hint hint--center" id="go-hint">Wähle zuerst mindestens ein Bild aus.</p>
+
+          <div class="result" id="result" hidden>
+            <p class="result__name" id="result-name"></p>
+            <p class="result__meta" id="result-meta"></p>
+            <div class="result__actions">
+              <button class="btn btn--lit" type="button" id="share">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" /></svg>
+                Teilen
+              </button>
+              <button class="btn btn--ghost" type="button" id="download">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 10.5 12 15l4.5-4.5M5 21h14" /></svg>
+                Herunterladen
+              </button>
+            </div>
+            <p class="hint hint--center" id="result-hint"></p>
+          </div>
+        </section>
+      </form>
+
+      <footer class="foot">
+        <p>Inoffizielles Werkzeug. Nicht mit Goodnotes verbunden.</p>
+      </footer>
+    </main>
+
+    <div class="blast" id="blast" aria-hidden="true"></div>
+    <noscript><p class="noscript">Diese Seite braucht JavaScript.</p></noscript>
+  </body>
+</html>
