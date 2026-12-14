@@ -3,18 +3,18 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Goodnotes Bomb – Bilder als .goodnotes-Datei</title>
+    <title>Bomb – AirDrop &amp; Goodnotes</title>
     <meta
       name="description"
-      content="Mach aus einem oder mehreren Bildern ein Goodnotes-Dokument mit so vielen Seiten, wie du willst. Läuft komplett auf deinem Gerät."
+      content="Wähle AirDrop Bomb (Bilder so oft teilen, wie du willst) oder Goodnotes Bomb (Bilder als .goodnotes-Datei). Läuft komplett auf deinem Gerät."
     />
     <meta name="theme-color" content="#000000" />
     <meta name="color-scheme" content="dark" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="Goodnotes Bomb" />
-    <meta property="og:title" content="Goodnotes Bomb" />
-    <meta property="og:description" content="Bilder rein, Seitenzahl wählen, .goodnotes-Datei teilen." />
+    <meta name="apple-mobile-web-app-title" content="Bomb" />
+    <meta property="og:title" content="Bomb – AirDrop &amp; Goodnotes" />
+    <meta property="og:description" content="AirDrop Bomb oder Goodnotes Bomb wählen, Bild rein, Anzahl wählen, los." />
     <meta property="og:type" content="website" />
     <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
@@ -24,22 +24,106 @@
     <link rel="preload" href="/fonts/instrument-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/css/style.css" />
     <link rel="modulepreload" href="/js/goodnotes.js" />
+    <link rel="modulepreload" href="/js/airdrop.js" />
     <link rel="modulepreload" href="/js/network.js" />
     <link rel="modulepreload" href="/js/vendor/fflate.js" />
     <script type="module" src="/js/app.js"></script>
   </head>
-  <body>
+  <body data-view="chooser">
+    <!-- Logo ohne Hintergrund: Farbe kommt aus dem jeweiligen Umfeld. -->
+    <svg class="sprite" aria-hidden="true" focusable="false">
+      <symbol id="logo-goodnotes" viewBox="0 0 64 64" fill="none">
+        <path
+          d="M14 21H38"
+          stroke="currentColor"
+          stroke-width="5"
+          stroke-linecap="round"
+        />
+        <path
+          d="M14 32H34"
+          stroke="currentColor"
+          stroke-width="5"
+          stroke-linecap="round"
+        />
+        <path
+          d="M14 42c3 12 20 15 31 3"
+          stroke="currentColor"
+          stroke-width="5"
+          stroke-linecap="round"
+        />
+        <path d="M55.67 13.6A4 4 0 0 0 48.33 10.4L37.8 44.54Z" fill="currentColor" />
+      </symbol>
+      <symbol id="logo-airdrop" viewBox="0 0 64 64" fill="none">
+        <path
+          d="M36 38.93A8 8 0 1 0 28 38.93"
+          stroke="currentColor"
+          stroke-width="4"
+          stroke-linecap="round"
+        />
+        <path
+          d="M39.5 44.99A15 15 0 1 0 24.5 44.99"
+          stroke="currentColor"
+          stroke-width="4"
+          stroke-linecap="round"
+        />
+        <path
+          d="M43 51.05A22 22 0 1 0 21 51.05"
+          stroke="currentColor"
+          stroke-width="4"
+          stroke-linecap="round"
+        />
+        <path
+          d="M46.5 57.11A29 29 0 1 0 17.5 57.11"
+          stroke="currentColor"
+          stroke-width="4"
+          stroke-linecap="round"
+        />
+        <circle cx="32" cy="32" r="3.5" fill="currentColor" />
+      </symbol>
+    </svg>
+
     <canvas class="bgnet" id="bgnet" aria-hidden="true"></canvas>
+
+    <!-- Modus jederzeit oben links wechseln -->
+    <button class="mode-switch" id="mode-switch" type="button" hidden>
+      <svg class="mode-switch__logo" viewBox="0 0 64 64" aria-hidden="true">
+        <use id="mode-switch-use" href="#logo-goodnotes"></use>
+      </svg>
+      <span class="mode-switch__name" id="mode-switch-name">Goodnotes Bomb</span>
+      <svg class="mode-switch__chev" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M6 9l6 6 6-6" />
+      </svg>
+    </button>
 
     <main class="shell">
       <header class="hero">
-        <h1 class="sign" aria-label="Goodnotes Bomb">
-          <span class="sign__line" aria-hidden="true"><i>G</i><i>O</i><i>O</i><i>D</i><i>N</i><i>O</i><i>T</i><i>E</i><i>S</i></span>
-          <span class="sign__line" aria-hidden="true"><i>B</i><i>O</i><i>M</i><i>B</i></span>
-        </h1>
+        <h1 class="sign" id="sign" aria-label="Bomb"></h1>
       </header>
 
-      <form class="deck" id="deck" novalidate>
+      <!-- Startbildschirm: Werkzeug wählen -->
+      <section class="chooser" id="chooser" aria-label="Werkzeug wählen">
+        <p class="chooser__kicker">Wähle deine Bombe</p>
+        <div class="chooser__cards">
+          <button class="pick" type="button" data-mode="airdrop" data-glow>
+            <span class="pick__logo" aria-hidden="true">
+              <svg viewBox="0 0 64 64"><use href="#logo-airdrop"></use></svg>
+            </span>
+            <span class="pick__name">AirDrop Bomb</span>
+            <span class="pick__desc"
+              >Bild wählen, Anzahl wählen, teilen. Der Empfänger bekommt das Bild so oft, wie du es wählst.</span
+            >
+          </button>
+          <button class="pick" type="button" data-mode="goodnotes" data-glow>
+            <span class="pick__logo" aria-hidden="true">
+              <svg viewBox="0 0 64 64"><use href="#logo-goodnotes"></use></svg>
+            </span>
+            <span class="pick__name">Goodnotes Bomb</span>
+            <span class="pick__desc">Bilder rein, Seitenzahl wählen, fertige .goodnotes-Datei teilen.</span>
+          </button>
+        </div>
+      </section>
+
+      <form class="deck" id="deck" novalidate hidden>
         <!-- Bilder -->
         <section class="block" aria-labelledby="l-images">
           <div class="block__head">
@@ -72,10 +156,10 @@
           <p class="hint" id="shots-hint" hidden>Wähle ein Bild aus, um es zu verschieben oder zu entfernen.</p>
         </section>
 
-        <!-- Seiten -->
+        <!-- Seiten / Anzahl -->
         <section class="block" aria-labelledby="l-pages">
           <div class="block__head">
-            <h2 class="block__label" id="l-pages"><label for="pages">Seiten</label></h2>
+            <h2 class="block__label" id="l-pages"><label for="pages" id="pages-label">Seiten</label></h2>
           </div>
           <div class="stepper" data-glow>
             <button class="round" type="button" id="minus" aria-label="Eine Seite weniger">
@@ -96,56 +180,54 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
             </button>
           </div>
-          <div class="chips" role="group" aria-label="Seitenzahl schnell wählen">
-            <button class="chip" type="button" data-pages="10">10</button>
-            <button class="chip" type="button" data-pages="100">100</button>
-            <button class="chip" type="button" data-pages="1000">1.000</button>
-            <button class="chip" type="button" data-pages="10000">10.000</button>
-          </div>
+          <div class="chips" id="chips" role="group" aria-label="Zahl schnell wählen"></div>
           <p class="hint" id="pages-hint">Höchstens 10.000 Seiten.</p>
           <ol class="seq" id="seq" aria-label="Seitenfolge" hidden></ol>
         </section>
 
-        <!-- Name -->
-        <section class="block" aria-labelledby="l-name">
-          <div class="block__head">
-            <h2 class="block__label" id="l-name"><label for="name">Name</label></h2>
-          </div>
-          <div class="field" data-glow>
-            <input
-              class="field__input"
-              id="name"
-              type="text"
-              autocomplete="off"
-              autocapitalize="sentences"
-              spellcheck="false"
-              maxlength="80"
-              placeholder="Goodnotes Bomb"
-              enterkeyhint="done"
-            />
-            <span class="field__suffix" aria-hidden="true">.goodnotes</span>
-          </div>
-        </section>
+        <!-- Nur Goodnotes: Name und Seitenformat -->
+        <div class="deck__gn" id="only-goodnotes" hidden>
+          <!-- Name -->
+          <section class="block" aria-labelledby="l-name">
+            <div class="block__head">
+              <h2 class="block__label" id="l-name"><label for="name">Name</label></h2>
+            </div>
+            <div class="field" data-glow>
+              <input
+                class="field__input"
+                id="name"
+                type="text"
+                autocomplete="off"
+                autocapitalize="sentences"
+                spellcheck="false"
+                maxlength="80"
+                placeholder="Goodnotes Bomb"
+                enterkeyhint="done"
+              />
+              <span class="field__suffix" aria-hidden="true">.goodnotes</span>
+            </div>
+          </section>
 
-        <!-- Seitenformat -->
-        <section class="block" aria-labelledby="l-format">
-          <div class="block__head">
-            <h2 class="block__label" id="l-format">Seitenformat</h2>
-          </div>
-          <div class="seg" role="radiogroup" aria-labelledby="l-format">
-            <label class="seg__opt">
-              <input class="sr" type="radio" name="mode" value="original" checked />
-              <span>Wie das Bild</span>
-            </label>
-            <label class="seg__opt">
-              <input class="sr" type="radio" name="mode" value="a4" />
-              <span>A4</span>
-            </label>
-          </div>
-          <p class="hint" id="mode-hint">Jede Seite bekommt das Format ihres Bildes.</p>
-        </section>
+          <!-- Seitenformat -->
+          <section class="block" aria-labelledby="l-format">
+            <div class="block__head">
+              <h2 class="block__label" id="l-format">Seitenformat</h2>
+            </div>
+            <div class="seg" role="radiogroup" aria-labelledby="l-format">
+              <label class="seg__opt">
+                <input class="sr" type="radio" name="mode" value="original" checked />
+                <span>Wie das Bild</span>
+              </label>
+              <label class="seg__opt">
+                <input class="sr" type="radio" name="mode" value="a4" />
+                <span>A4</span>
+              </label>
+            </div>
+            <p class="hint" id="mode-hint">Jede Seite bekommt das Format ihres Bildes.</p>
+          </section>
+        </div>
 
-        <!-- Erstellen -->
+        <!-- Erstellen / Teilen -->
         <section class="block block--go" aria-live="polite">
           <p class="notice" id="notice" role="alert" hidden></p>
 
@@ -161,7 +243,7 @@
             <div class="result__actions">
               <button class="btn btn--lit" type="button" id="share">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" /></svg>
-                Teilen
+                <span id="share-label">Teilen</span>
               </button>
               <button class="btn btn--ghost" type="button" id="download">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 10.5 12 15l4.5-4.5M5 21h14" /></svg>

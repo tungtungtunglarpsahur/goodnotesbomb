@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Bilder als .goodnotes-Datei mit beliebig vielen Seiten. Läuft komplett im Browser.",
+  "description": "AirDrop Bomb: Bilder so oft teilen, wie du willst. Goodnotes Bomb: Bilder als .goodnotes-Datei. Läuft komplett im Browser.",
   "scripts": {
     "dev": "python3 -m http.server 5173",
     "test": "node --test"

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <!-- AirDrop Bomb – Radarsignal mit Lücke unten. Ohne Hintergrund. -->
+  <g stroke="#fff" stroke-width="4" stroke-linecap="round">
+    <path d="M36 38.93A8 8 0 1 0 28 38.93" />
+    <path d="M39.5 44.99A15 15 0 1 0 24.5 44.99" />
+    <path d="M43 51.05A22 22 0 1 0 21 51.05" />
+    <path d="M46.5 57.11A29 29 0 1 0 17.5 57.11" />
+  </g>
+  <circle cx="32" cy="32" r="3.5" fill="#fff" />
+</svg>
