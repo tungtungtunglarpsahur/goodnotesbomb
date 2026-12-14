@@ -89,7 +89,6 @@ const state = {
 };
 
 let nextId = 1;
-let signToken = 0;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const number = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
 const int = new Intl.NumberFormat('de-DE');
@@ -212,14 +211,12 @@ function setView(view) {
     const m = MODES[mode];
     el.modeSwitchName.textContent = m.name;
     el.modeSwitchUse.setAttribute('href', m.logo);
-    el.sign.classList.toggle('sign--full', mode === 'airdrop');
     document.title = m.title;
     applyModeChrome();
     buildSign(m.sign);
     // Eingabe hat den Fokus, damit Tab und Sprachausgabe im Formular landen.
     el.files.focus({ preventScroll: true });
   } else {
-    el.sign.classList.remove('sign--full');
     document.title = 'Bomb – AirDrop & Goodnotes';
     for (const pick of el.chooser.querySelectorAll('.pick')) {
       if (state.lastMode) pick.setAttribute('aria-current', String(pick.dataset.mode === state.lastMode));
@@ -258,15 +255,23 @@ function buildChips() {
 
 // ───────────────────────── Schild ─────────────────────────
 
-/** Buchstabe für Buchstabe einschalten, Zeile für Zeile auf die Schildbreite passen. */
-async function buildSign(lines) {
-  const token = ++signToken;
+/**
+ * Breite jeder Schildzeile in em (also bei Schriftgröße 1), einmal fest vermessen
+ * im Zeichenschnitt "Unbounded Sign" (fonts/unbounded-sign-2.woff2: A B D E G I M N O P R S T).
+ * Bewusst KEIN Messen im Browser und kein ResizeObserver: in Safari auf dem iPad schaukelte sich
+ * das Nachmessen auf, das Schild wuchs und wackelte. Mit festen Werten steht es still.
+ */
+const SIGN_EM = { GOODNOTES: 8.3638, AIRDROP: 5.8825, BOMB: 4.0636 };
+
+/** Buchstabe für Buchstabe einschalten. Die Größe jeder Zeile rechnet das CSS aus --em aus. */
+function buildSign(lines) {
   const frag = document.createDocumentFragment();
   let n = 0;
-  lines.forEach((text, li) => {
+  for (const text of lines) {
     const line = document.createElement('span');
-    const big = lines.length === 1 || li === lines.length - 1;
-    line.className = 'sign__line' + (big ? ' sign__line--lg' : '');
+    line.className = 'sign__line';
+    // Unbekannter Text: grob schätzen, damit er sicher in die Schildbreite passt.
+    line.style.setProperty('--em', String(SIGN_EM[text] ?? text.length * 1.02));
     for (const ch of text) {
       const letter = document.createElement('i');
       letter.textContent = ch;
@@ -275,27 +280,9 @@ async function buildSign(lines) {
       line.append(letter);
     }
     frag.append(line);
-  });
+  }
   el.sign.replaceChildren(frag);
   el.sign.setAttribute('aria-label', lines.join(' '));
-  el.sign.style.visibility = 'hidden';
-  try {
-    await fitSign();
-  } finally {
-    if (token === signToken) el.sign.style.visibility = '';
-  }
-}
-
-/** Schriftgröße so wählen, dass jede Zeile genau die Schildbreite füllt. */
-async function fitSign() {
-  if (document.fonts?.ready) await document.fonts.ready;
-  const width = el.sign.clientWidth;
-  if (!width) return;
-  for (const line of el.sign.children) {
-    line.style.fontSize = '100px';
-    const textWidth = line.getBoundingClientRect().width;
-    if (textWidth > 1) line.style.fontSize = `${((100 * width) / textWidth) * 0.986}px`;
-  }
 }
 
 // ───────────────────────── Zustand → Oberfläche ─────────────────────────
@@ -876,8 +863,5 @@ function onPointer(e) {
 }
 addEventListener('pointermove', onPointer, { passive: true });
 addEventListener('pointerdown', onPointer, { passive: true });
-
-// Schild neu vermessen, wenn sich die Fenstergröße ändert.
-if ('ResizeObserver' in window) new ResizeObserver(() => fitSign()).observe(el.sign);
 
 setView('chooser');

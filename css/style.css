@@ -18,7 +18,7 @@
 /* Unbounded 900, nur die Buchstaben des Schilds, Überlappungen entfernt: so bleibt die Outline sauber. */
 @font-face {
   font-family: "Unbounded Sign";
-  src: url("/fonts/unbounded-sign.woff2") format("woff2");
+  src: url("/fonts/unbounded-sign-2.woff2") format("woff2");
   font-weight: 900;
   font-style: normal;
   font-display: swap;
@@ -279,6 +279,12 @@ body:not([data-view="chooser"]) .shell {
 }
 
 @media (min-aspect-ratio: 5/4) and (min-width: 700px) {
+  /* Breites Fenster: der Modus-Knopf sitzt über der leeren linken Spalte, das Formular braucht
+     keinen Extra-Abstand und passt so wieder ganz auf den Schirm. */
+  body:not([data-view="chooser"]) .shell {
+    padding-top: max(var(--pad), env(safe-area-inset-top));
+  }
+
   .shell {
     grid-template-columns: minmax(0, calc(var(--u) * 380)) minmax(0, calc(var(--u) * 440));
     grid-template-rows: 1fr auto;
@@ -320,7 +326,7 @@ body:not([data-view="chooser"]) .shell {
 /* ───────── Leuchtschild ───────── */
 
 .sign {
-  /* Feste Breite des Schilds. Die Schriftgrößen der zwei Zeilen leiten sich direkt daraus ab,
+  /* Feste Breite des Schilds. Die Schriftgrößen der Zeilen leiten sich direkt daraus ab,
      ganz ohne Messen per Skript: die Schrift liegt bei, ihre Buchstabenbreiten sind bekannt. */
   --sign-w: calc(var(--u) * 280);
   display: grid;
@@ -345,23 +351,13 @@ body:not([data-view="chooser"]) .shell {
 
 .sign__line {
   display: block;
-  /* Die Zeile ist so breit wie ihr Text: das Skript passt die Schriftgröße daran an. */
-  width: max-content;
   white-space: nowrap;
-  /* Zwei Zeilen: erste klein, letzte füllt die Schildbreite. Wird nach dem Laden nachgemessen. */
-  font-size: calc(var(--sign-w) * 0.1183);
+  /* Jede Zeile füllt die Schildbreite: --em ist die bekannte Breite ihres Textes bei Schriftgröße 1.
+     Reine Rechnung, nichts wird gemessen. So kann das Schild weder wachsen noch wackeln. */
+  font-size: calc(var(--sign-w) * 0.986 / var(--em, 4.0636));
   color: transparent;
   -webkit-text-stroke: clamp(1.2px, calc(var(--u) * 1.7), 2.2px) var(--white);
   transition: color 0.5s var(--ease);
-}
-
-.sign__line--lg {
-  font-size: calc(var(--sign-w) * 0.2433);
-}
-
-/* AirDrop braucht Buchstaben, die im Zeichenschnitt fehlen: ganze Zeile aus der Vollschrift. */
-.sign.sign--full {
-  font-family: var(--display);
 }
 
 .sign.is-lit .sign__line {
