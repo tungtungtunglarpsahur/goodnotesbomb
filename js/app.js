@@ -1,4 +1,5 @@
 import { buildGoodnotes, cleanName, pageLayout, MAX_PAGES } from './goodnotes.js';
+import { copyName, copyOrder, MAX_COPIES } from './airdrop.js';
 import { startNetwork } from './network.js';
 
 const MAX_IMAGES = 50;
@@ -7,9 +8,36 @@ const PAGE_SIDE = 2400;
 const PAGE_QUALITY = 0.92;
 const SEQ_PREVIEW = 10;
 
+/** Die zwei Werkzeuge. Das Schild oben zeigt immer den gewählten Modus. */
+const MODES = {
+  airdrop: {
+    name: 'AirDrop Bomb',
+    logo: '#logo-airdrop',
+    sign: ['AIRDROP', 'BOMB'],
+    title: 'AirDrop Bomb – Bilder sofort teilen',
+  },
+  goodnotes: {
+    name: 'Goodnotes Bomb',
+    logo: '#logo-goodnotes',
+    sign: ['GOODNOTES', 'BOMB'],
+    title: 'Goodnotes Bomb – Bilder als .goodnotes-Datei',
+  },
+};
+
+/** Schnellwahlen je Modus. */
+const CHIPS = {
+  goodnotes: [10, 100, 1000, 10000],
+  airdrop: [10, 25, 50, 100],
+};
+
 const $ = (id) => document.getElementById(id);
 const el = {
   deck: $('deck'),
+  chooser: $('chooser'),
+  modeSwitch: $('mode-switch'),
+  modeSwitchUse: $('mode-switch-use'),
+  modeSwitchName: $('mode-switch-name'),
+  sign: $('sign'),
   files: $('files'),
   drop: $('drop'),
   shots: $('shots'),
@@ -20,10 +48,13 @@ const el = {
   remove: $('remove'),
   clear: $('clear'),
   pages: $('pages'),
+  pagesLabel: $('pages-label'),
   minus: $('minus'),
   plus: $('plus'),
   pagesHint: $('pages-hint'),
+  chips: $('chips'),
   seq: $('seq'),
+  onlyGoodnotes: $('only-goodnotes'),
   name: $('name'),
   modeHint: $('mode-hint'),
   notice: $('notice'),
@@ -35,9 +66,9 @@ const el = {
   resultMeta: $('result-meta'),
   resultHint: $('result-hint'),
   share: $('share'),
+  shareLabel: $('share-label'),
   download: $('download'),
   blast: $('blast'),
-  sign: document.querySelector('.sign'),
 };
 
 const state = {
@@ -47,11 +78,18 @@ const state = {
   pages: 1,
   pagesTouched: false,
   busy: false,
-  /** @type {{file: File, url: string} | null} */
+  /** @type {'airdrop' | 'goodnotes' | null} null = Startbildschirm */
+  mode: null,
+  /** @type {'airdrop' | 'goodnotes' | null} zuletzt gewählt, für die Markierung im Startbildschirm */
+  lastMode: null,
+  /** @type {{file: File, url: string} | null} fertige .goodnotes-Datei */
   result: null,
+  /** @type {{count: number, firstName: string, imageCount: number} | null} gesharete Kopien */
+  shared: null,
 };
 
 let nextId = 1;
+let signToken = 0;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const number = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
 const int = new Intl.NumberFormat('de-DE');
@@ -147,25 +185,135 @@ async function addFiles(fileList) {
   }
 }
 
+// ───────────────────────── Startbildschirm und Modus ─────────────────────────
+
+/** Jede Änderung macht ein fertiges Ergebnis ungültig. */
+function clearResults() {
+  if (state.result) {
+    URL.revokeObjectURL(state.result.url);
+    state.result = null;
+  }
+  state.shared = null;
+  el.sign.classList.remove('is-lit');
+}
+
+function setView(view) {
+  const mode = view === 'airdrop' || view === 'goodnotes' ? view : null;
+  if (mode) state.lastMode = mode;
+  state.mode = mode;
+  clearResults();
+  hideNotice();
+  el.chooser.hidden = Boolean(mode);
+  el.deck.hidden = !mode;
+  el.modeSwitch.hidden = !mode;
+  document.body.dataset.view = mode || 'chooser';
+
+  if (mode) {
+    const m = MODES[mode];
+    el.modeSwitchName.textContent = m.name;
+    el.modeSwitchUse.setAttribute('href', m.logo);
+    el.sign.classList.toggle('sign--full', mode === 'airdrop');
+    document.title = m.title;
+    applyModeChrome();
+    buildSign(m.sign);
+    // Eingabe hat den Fokus, damit Tab und Sprachausgabe im Formular landen.
+    el.files.focus({ preventScroll: true });
+  } else {
+    el.sign.classList.remove('sign--full');
+    document.title = 'Bomb – AirDrop & Goodnotes';
+    for (const pick of el.chooser.querySelectorAll('.pick')) {
+      if (state.lastMode) pick.setAttribute('aria-current', String(pick.dataset.mode === state.lastMode));
+      else pick.removeAttribute('aria-current');
+    }
+    buildSign(['BOMB']);
+  }
+  render();
+}
+
+/** Beschriftungen, Schnellwahlen und Grenzen richten sich nach dem Modus. */
+function applyModeChrome() {
+  const airdrop = state.mode === 'airdrop';
+  el.pagesLabel.textContent = airdrop ? 'Anzahl' : 'Seiten';
+  el.minus.setAttribute('aria-label', airdrop ? 'Anzahl verringern' : 'Eine Seite weniger');
+  el.plus.setAttribute('aria-label', airdrop ? 'Anzahl erhöhen' : 'Eine Seite mehr');
+  el.seq.setAttribute('aria-label', airdrop ? 'Kopienfolge' : 'Seitenfolge');
+  el.onlyGoodnotes.hidden = airdrop;
+  buildChips();
+  const cap = airdrop ? MAX_COPIES : MAX_PAGES;
+  if (state.pagesTouched && state.pages > cap) state.pages = cap;
+}
+
+function buildChips() {
+  const frag = document.createDocumentFragment();
+  for (const value of CHIPS[state.mode] || CHIPS.goodnotes) {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'chip';
+    chip.dataset.pages = String(value);
+    chip.textContent = int.format(value);
+    frag.append(chip);
+  }
+  el.chips.replaceChildren(frag);
+}
+
+// ───────────────────────── Schild ─────────────────────────
+
+/** Buchstabe für Buchstabe einschalten, Zeile für Zeile auf die Schildbreite passen. */
+async function buildSign(lines) {
+  const token = ++signToken;
+  const frag = document.createDocumentFragment();
+  let n = 0;
+  lines.forEach((text, li) => {
+    const line = document.createElement('span');
+    const big = lines.length === 1 || li === lines.length - 1;
+    line.className = 'sign__line' + (big ? ' sign__line--lg' : '');
+    for (const ch of text) {
+      const letter = document.createElement('i');
+      letter.textContent = ch;
+      letter.style.setProperty('--d', `${120 + n * 60}ms`);
+      n++;
+      line.append(letter);
+    }
+    frag.append(line);
+  });
+  el.sign.replaceChildren(frag);
+  el.sign.setAttribute('aria-label', lines.join(' '));
+  el.sign.style.visibility = 'hidden';
+  try {
+    await fitSign();
+  } finally {
+    if (token === signToken) el.sign.style.visibility = '';
+  }
+}
+
+/** Schriftgröße so wählen, dass jede Zeile genau die Schildbreite füllt. */
+async function fitSign() {
+  if (document.fonts?.ready) await document.fonts.ready;
+  const width = el.sign.clientWidth;
+  if (!width) return;
+  for (const line of el.sign.children) {
+    line.style.fontSize = '100px';
+    const textWidth = line.getBoundingClientRect().width;
+    if (textWidth > 1) line.style.fontSize = `${((100 * width) / textWidth) * 0.986}px`;
+  }
+}
+
 // ───────────────────────── Zustand → Oberfläche ─────────────────────────
 
 function pageCount() {
   return state.pagesTouched ? state.pages : Math.max(1, state.images.length);
 }
 
-/** Jede Änderung macht eine fertige Datei ungültig. */
+/** Jede Änderung macht ein fertiges Ergebnis ungültig. */
 function changed() {
-  if (state.result) {
-    URL.revokeObjectURL(state.result.url);
-    state.result = null;
-  }
-  el.sign.classList.remove('is-lit');
+  clearResults();
   render();
 }
 
 function render() {
+  const airdrop = state.mode === 'airdrop';
   const n = state.images.length;
-  const pages = pageCount();
+  const amount = pageCount();
   const has = n > 0;
 
   // Bilder
@@ -180,25 +328,27 @@ function render() {
   el.moveBack.disabled = index <= 0;
   el.moveForth.disabled = index < 0 || index >= n - 1;
 
-  // Seiten
-  if (document.activeElement !== el.pages) el.pages.value = String(pages);
+  // Seiten / Anzahl
+  const cap = airdrop ? MAX_COPIES : MAX_PAGES;
+  if (document.activeElement !== el.pages) el.pages.value = String(amount);
   el.pages.dataset.digits = String(el.pages.value.length);
-  el.minus.disabled = pages <= 1;
-  el.plus.disabled = pages >= MAX_PAGES;
-  for (const chip of document.querySelectorAll('.chip')) {
-    chip.setAttribute('aria-pressed', String(Number(chip.dataset.pages) === pages));
+  el.minus.disabled = amount <= 1;
+  el.plus.disabled = amount >= cap;
+  for (const chip of el.chips.children) {
+    chip.setAttribute('aria-pressed', String(Number(chip.dataset.pages) === amount));
   }
-  el.pagesHint.textContent = pagesHint(n, pages);
-  renderSequence(pages);
+  el.pagesHint.textContent = airdrop ? copiesHint(n, amount) : pagesHint(n, amount);
+  renderSequence(amount);
 
-  // Erstellen
-  const done = Boolean(state.result);
+  // Erstellen / Teilen
+  const done = airdrop ? Boolean(state.shared) : Boolean(state.result);
   el.go.hidden = done;
   el.goHint.hidden = done || has;
   el.go.disabled = !has || state.busy;
   el.go.classList.toggle('is-busy', state.busy);
-  if (!state.busy) el.goLabel.textContent = 'Datei erstellen';
+  if (!state.busy) el.goLabel.textContent = airdrop ? 'Bilder teilen' : 'Datei erstellen';
   el.result.hidden = !done;
+  el.modeSwitch.disabled = state.busy;
 }
 
 function pagesHint(n, pages) {
@@ -209,6 +359,15 @@ function pagesHint(n, pages) {
   if (pages === n) return 'Jedes Bild bekommt eine Seite, in deiner Reihenfolge.';
   if (pages < n) return pages === 1 ? 'Nur das erste Bild wird verwendet.' : `Nur die ersten ${pages} Bilder werden verwendet.`;
   return `Die ${n} Bilder wiederholen sich der Reihe nach, bis ${count} Seiten voll sind.`;
+}
+
+function copiesHint(n, amount) {
+  const count = int.format(amount);
+  if (n === 0) return `Höchstens ${int.format(MAX_COPIES)} Bilder auf einmal.`;
+  if (n === 1) return amount === 1 ? 'Dein Bild wird einmal geteilt.' : `Dein Bild wird ${count} Mal geteilt.`;
+  if (amount === n) return 'Jedes Bild wird einmal geteilt.';
+  if (amount < n) return `Nur die ersten ${count} Bilder werden geteilt.`;
+  return `Die ${n} Bilder wiederholen sich, bis ${count} Kopien raus sind.`;
 }
 
 function renderShots() {
@@ -242,7 +401,7 @@ function renderShots() {
   el.shots.replaceChildren(frag);
 }
 
-function renderSequence(pages) {
+function renderSequence(amount) {
   const n = state.images.length;
   el.seq.hidden = n < 2;
   if (n < 2) {
@@ -250,7 +409,7 @@ function renderSequence(pages) {
     return;
   }
   const frag = document.createDocumentFragment();
-  const shown = Math.min(pages, SEQ_PREVIEW);
+  const shown = Math.min(amount, SEQ_PREVIEW);
   for (let p = 0; p < shown; p++) {
     const li = document.createElement('li');
     const img = document.createElement('img');
@@ -261,13 +420,13 @@ function renderSequence(pages) {
     li.append(img, label);
     frag.append(li);
   }
-  if (pages > shown) {
+  if (amount > shown) {
     const li = document.createElement('li');
     const more = document.createElement('span');
     more.className = 'seq__more';
-    more.textContent = `+${int.format(pages - shown)}`;
+    more.textContent = `+${int.format(amount - shown)}`;
     const label = document.createElement('span');
-    label.textContent = `bis ${int.format(pages)}`;
+    label.textContent = `bis ${int.format(amount)}`;
     li.append(more, label);
     frag.append(li);
   }
@@ -284,13 +443,14 @@ function hideNotice() {
 }
 
 function setPages(value) {
-  const v = Math.max(1, Math.min(MAX_PAGES, Math.floor(Number(value)) || 1));
+  const cap = state.mode === 'airdrop' ? MAX_COPIES : MAX_PAGES;
+  const v = Math.max(1, Math.min(cap, Math.floor(Number(value)) || 1));
   state.pages = v;
   state.pagesTouched = true;
   changed();
 }
 
-// ───────────────────────── Erstellen ─────────────────────────
+// ───────────────────────── Goodnotes: Datei erstellen ─────────────────────────
 
 const frame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
 
@@ -338,7 +498,7 @@ async function create() {
     detonate();
     el.result.scrollIntoView({ block: 'nearest', behavior: reducedMotion.matches ? 'auto' : 'smooth' });
     // Direkt nach dem Tippen darf das Teilen-Menü oft noch ohne zweiten Tipp aufgehen.
-    if (canShare(file)) share({ quiet: true });
+    if (canShareFiles([file])) share({ quiet: true });
   } catch (err) {
     console.error(err);
     state.busy = false;
@@ -403,8 +563,10 @@ function showResult(pages) {
   const size = mb >= 1 ? `${number.format(mb)} MB` : `${Math.max(1, Math.round(file.size / 1024))} KB`;
   el.resultName.textContent = file.name;
   el.resultMeta.textContent = `${int.format(pages)} ${pages === 1 ? 'Seite' : 'Seiten'}, ${size}`;
-  const sharing = canShare(file);
+  const sharing = canShareFiles([file]);
   el.share.hidden = !sharing;
+  el.shareLabel.textContent = 'Teilen';
+  el.download.hidden = false;
   el.download.classList.toggle('btn--lit', !sharing);
   el.download.classList.toggle('btn--ghost', sharing);
   el.resultHint.textContent = sharing
@@ -412,9 +574,9 @@ function showResult(pages) {
     : 'Öffne die Datei nach dem Herunterladen mit Goodnotes.';
 }
 
-function canShare(file) {
+function canShareFiles(files) {
   try {
-    return typeof navigator.share === 'function' && typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] });
+    return typeof navigator.share === 'function' && typeof navigator.canShare === 'function' && navigator.canShare({ files });
   } catch {
     return false;
   }
@@ -441,6 +603,62 @@ function download() {
   a.remove();
 }
 
+// ───────────────────────── AirDrop: Kopien teilen ─────────────────────────
+
+async function sendCopies() {
+  if (state.busy || !state.images.length) return;
+  const amount = pageCount();
+  const order = copyOrder(state.images.length, amount);
+  // Jede Kopie ist eine eigene Datei mit eigenem Namen – alle teilen sich die Bilddaten.
+  const files = order.map((idx, i) => {
+    const src = state.images[idx].file;
+    return new File([src], copyName(src.name, i, amount), { type: src.type });
+  });
+
+  if (!canShareFiles(files)) {
+    notice('Dieser Browser kann keine Dateien teilen. Öffne die Seite auf iPhone, iPad oder Mac, um per AirDrop zu teilen.');
+    return;
+  }
+
+  hideNotice();
+  state.busy = true;
+  render();
+  progress(1, 'Teilen …');
+
+  try {
+    await navigator.share({ files });
+    state.shared = { count: amount, firstName: files[0].name, imageCount: state.images.length };
+    state.busy = false;
+    showShared();
+    render();
+    detonate();
+    el.result.scrollIntoView({ block: 'nearest', behavior: reducedMotion.matches ? 'auto' : 'smooth' });
+  } catch (err) {
+    state.busy = false;
+    // AbortError: Menü geschlossen, ohne dass etwas rausging.
+    if (err?.name !== 'AbortError') {
+      console.error(err);
+      notice('Teilen hat nicht geklappt. Versuch es noch einmal.');
+    }
+    render();
+  } finally {
+    el.go.style.setProperty('--p', '0');
+  }
+}
+
+function showShared() {
+  const { count, firstName, imageCount } = state.shared;
+  const c = int.format(count);
+  el.resultName.textContent = imageCount === 1 ? `${c} × ${firstName}` : `${c} Bilder`;
+  el.resultMeta.textContent = imageCount === 1 ? `${c} Kopien geteilt` : `aus ${imageCount} Bildern geteilt`;
+  el.share.hidden = false;
+  el.shareLabel.textContent = 'Nochmal teilen';
+  el.download.hidden = true;
+  el.resultHint.textContent = 'Der Empfänger bekommt jede Kopie als eigenes Bild.';
+}
+
+// ───────────────────────── Druckwelle ─────────────────────────
+
 /** Druckwelle vom Ergebnis aus: das Schild schaltet auf volle Kraft, das Punktnetz fliegt auseinander. */
 function detonate() {
   el.sign.classList.add('is-lit');
@@ -455,6 +673,13 @@ function detonate() {
 }
 
 // ───────────────────────── Ereignisse ─────────────────────────
+
+// Werkzeug wählen, Modus wechseln
+el.chooser.addEventListener('click', (e) => {
+  const pick = e.target.closest('.pick');
+  if (pick) setView(pick.dataset.mode);
+});
+el.modeSwitch.addEventListener('click', () => setView('chooser'));
 
 el.files.addEventListener('change', async () => {
   const files = Array.from(el.files.files || []);
@@ -536,7 +761,7 @@ addEventListener('paste', (e) => {
   }
 });
 
-// Seiten
+// Seiten / Anzahl
 el.pages.addEventListener('input', () => {
   const digits = el.pages.value.replace(/\D/g, '').slice(0, 5);
   if (digits !== el.pages.value) el.pages.value = digits;
@@ -597,9 +822,10 @@ function holdable(button, delta) {
 holdable(el.minus, -1);
 holdable(el.plus, 1);
 
-for (const chip of document.querySelectorAll('.chip')) {
-  chip.addEventListener('click', () => setPages(chip.dataset.pages));
-}
+el.chips.addEventListener('click', (e) => {
+  const chip = e.target.closest('.chip');
+  if (chip) setPages(Number(chip.dataset.pages));
+});
 
 // Name und Format
 el.name.addEventListener('input', changed);
@@ -619,9 +845,13 @@ for (const radio of el.deck.querySelectorAll('input[name="mode"]')) {
 
 el.deck.addEventListener('submit', (e) => {
   e.preventDefault();
-  create();
+  if (state.mode === 'airdrop') sendCopies();
+  else create();
 });
-el.share.addEventListener('click', () => share());
+el.share.addEventListener('click', () => {
+  if (state.mode === 'airdrop') sendCopies();
+  else share();
+});
 el.download.addEventListener('click', download);
 
 // ───────────────────────── Licht und Schild ─────────────────────────
@@ -647,4 +877,7 @@ function onPointer(e) {
 addEventListener('pointermove', onPointer, { passive: true });
 addEventListener('pointerdown', onPointer, { passive: true });
 
-render();
+// Schild neu vermessen, wenn sich die Fenstergröße ändert.
+if ('ResizeObserver' in window) new ResizeObserver(() => fitSign()).observe(el.sign);
+
+setView('chooser');

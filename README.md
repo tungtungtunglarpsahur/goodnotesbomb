@@ -1,6 +1,13 @@
-# Goodnotes Bomb
+# Bomb – AirDrop & Goodnotes
 
-Macht aus einem oder mehreren Bildern eine `.goodnotes`-Datei mit so vielen Seiten, wie du willst.
+Zwei Werkzeuge auf einer Seite. Beim Öffnen wählst du – oben links wechselst du jederzeit:
+
+- **AirDrop Bomb:** Bild oder Bilder wählen, Anzahl wählen, teilen. Der Empfänger bekommt jede Kopie als
+  eigenes Bild, z. B. dasselbe Bild 50 Mal. Läuft über das Share-Menü des Systems (AirDrop auf Apple-Geräten).
+- **Goodnotes Bomb:** Macht aus einem oder mehreren Bildern eine `.goodnotes`-Datei mit so vielen Seiten,
+  wie du willst.
+
+## Goodnotes Bomb
 
 - **Ein Bild:** dasselbe Bild auf jeder Seite.
 - **Mehrere Bilder:** die Bilder kommen der Reihe nach und wiederholen sich, bis die Seitenzahl erreicht ist.
@@ -34,22 +41,30 @@ Jedes Bild wird nur einmal gespeichert. Seiten verweisen auf ihr Papier, deshalb
 
 Der Code dazu steht in [`js/goodnotes.js`](js/goodnotes.js).
 
+## AirDrop Bomb
+
+Die Anzahl ist die Zahl der Kopien: gewähltes Bild mal Anzahl, die Dateien heißen `foto (1).jpg` …
+`foto (50).jpg` und wandern gemeinsam ins Share-Menü. Die Kopien werden nicht neu kodiert, der Empfänger
+bekommt die Datei, die du hochgeladen hast. Die Rechnung dazu steht in [`js/airdrop.js`](js/airdrop.js).
+
 ## Entwickeln
 
 Kein Build-Schritt, nur statische Dateien.
 
 ```sh
 npm run dev    # http://localhost:5173
-npm test       # prüft den Generator
+npm test       # prüft den Generator und die Kopien-Planung
 ```
 
 Vercel liefert das Repo direkt aus. Jeder Push auf `main` wird veröffentlicht.
 
 ## Grenzen
 
-- höchstens 10.000 Seiten und 50 Bilder
-- Bilder werden auf 2400 px an der langen Kante verkleinert und als JPEG gespeichert
-- Teilen mit Datei braucht einen Browser mit Web Share (Safari auf iPad und iPhone); sonst gibt es den Download
+- Goodnotes: höchstens 10.000 Seiten und 50 Bilder
+- AirDrop: höchstens 500 Kopien auf einmal, Share-Menü vorausgesetzt
+- Bilder werden für die Goodnotes-Seiten auf 2400 px an der langen Kante verkleinert und als JPEG gespeichert;
+  beim Teilen geht das Original raus
+- Teilen mit Dateien braucht einen Browser mit Web Share (Safari auf iPad und iPhone); sonst gibt es den Download
 
 ## Quellen und Lizenzen
 

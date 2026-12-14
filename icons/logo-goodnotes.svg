@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <!-- Goodnotes Bomb – Stift über zwei Zeilen und einem Schwung. Ohne Hintergrund. -->
+  <g stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14 21H38" />
+    <path d="M14 32H34" />
+    <path d="M14 42c3 12 20 15 31 3" />
+  </g>
+  <path d="M55.67 13.6A4 4 0 0 0 48.33 10.4L37.8 44.54Z" fill="#fff" />
+</svg>

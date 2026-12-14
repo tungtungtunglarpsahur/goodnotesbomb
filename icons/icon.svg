@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <defs>
-    <filter id="g" x="-50%" y="-50%" width="200%" height="200%">
-      <feGaussianBlur stdDeviation="3.2" result="b" />
-      <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
-    </filter>
-  </defs>
+  <!-- App-Icon: gleiche Marke wie das Logo, auf schwarzem Kästchen, damit sie überall sichtbar bleibt. -->
   <rect width="64" height="64" rx="14" fill="#000" />
-  <circle cx="32" cy="32" r="17" fill="none" stroke="#fff" stroke-width="3.5" filter="url(#g)" />
+  <g transform="translate(32 32) scale(0.86) translate(-33.6 -31.6)" fill="none">
+    <path d="M14 21H38" stroke="#fff" stroke-width="5" stroke-linecap="round" />
+    <path d="M14 32H34" stroke="#fff" stroke-width="5" stroke-linecap="round" />
+    <path d="M14 42c3 12 20 15 31 3" stroke="#fff" stroke-width="5" stroke-linecap="round" />
+    <path d="M55.67 13.6A4 4 0 0 0 48.33 10.4L37.8 44.54Z" fill="#fff" />
+  </g>
 </svg>

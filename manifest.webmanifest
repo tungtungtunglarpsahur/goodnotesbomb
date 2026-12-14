@@ -1,7 +1,7 @@
 {
-  "name": "Goodnotes Bomb",
-  "short_name": "GN Bomb",
-  "description": "Bilder als .goodnotes-Datei mit beliebig vielen Seiten.",
+  "name": "Bomb – AirDrop & Goodnotes",
+  "short_name": "Bomb",
+  "description": "AirDrop Bomb: Bilder so oft teilen, wie du willst. Goodnotes Bomb: Bilder als .goodnotes-Datei.",
   "lang": "de",
   "start_url": "/",
   "display": "standalone",
