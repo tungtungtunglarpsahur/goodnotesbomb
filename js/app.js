@@ -626,25 +626,7 @@ el.download.addEventListener('click', download);
 
 // ───────────────────────── Licht und Schild ─────────────────────────
 
-/** Passt jede Zeile des Schilds exakt auf die verfügbare Breite ein. */
-let fittedWidth = 0;
-function fitSign(force = false) {
-  const width = el.sign.clientWidth;
-  if (!width || (width === fittedWidth && force !== true)) return;
-  fittedWidth = width;
-  for (const line of el.sign.querySelectorAll('.sign__line')) {
-    line.style.fontSize = '100px';
-    const natural = line.getBoundingClientRect().width;
-    if (natural) line.style.fontSize = `${((100 * (width - 6)) / natural).toFixed(2)}px`;
-  }
-}
-
 const net = startNetwork($('bgnet'));
-
-fitSign();
-document.fonts?.ready.then(() => fitSign(true));
-// Das Schild selbst beobachten: seine Breite hängt auch an der Fensterhöhe, nicht nur an der Spalte.
-new ResizeObserver(() => fitSign()).observe(el.sign);
 
 // Zeigerlicht innerhalb einer Röhre folgt Zeiger oder Finger.
 let pending = null;

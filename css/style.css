@@ -246,11 +246,13 @@ svg {
 /* ───────── Leuchtschild ───────── */
 
 .sign {
-  /* Breite des Schilds; die Schriftgrößen der zwei Zeilen leiten sich daraus ab. */
+  /* Feste Breite des Schilds. Die Schriftgrößen der zwei Zeilen leiten sich direkt daraus ab,
+     ganz ohne Messen per Skript: die Schrift liegt bei, ihre Buchstabenbreiten sind bekannt. */
   --sign-w: calc(var(--u) * 280);
   display: grid;
   gap: 0.04em;
-  width: min(100%, var(--sign-w));
+  width: var(--sign-w);
+  max-width: 100%;
   font-family: "Unbounded Sign", var(--display);
   font-weight: 900;
   line-height: 0.9;
@@ -262,23 +264,23 @@ svg {
 
 @media (min-aspect-ratio: 5/4) and (min-width: 700px) {
   .sign {
-    --sign-w: calc(var(--u) * 380);
+    /* Nie breiter als die linke Spalte, auch wenn das Fenster sehr schmal wird. */
+    --sign-w: min(calc(var(--u) * 380), calc((100vw - var(--u) * 104) * 0.4634));
   }
 }
 
 .sign__line {
   display: block;
-  width: max-content;
   white-space: nowrap;
-  /* Startgrößen aus den Maßen der Schrift, bis das Skript jede Zeile exakt einpasst */
-  font-size: calc(var(--sign-w) * 0.1185);
+  /* GOODNOTES ist 8,337 em breit, BOMB 4,052 em: so füllen beide Zeilen genau die Schildbreite. */
+  font-size: calc(var(--sign-w) * 0.1183);
   color: transparent;
   -webkit-text-stroke: clamp(1.2px, calc(var(--u) * 1.7), 2.2px) var(--white);
   transition: color 0.5s var(--ease);
 }
 
 .sign__line + .sign__line {
-  font-size: calc(var(--sign-w) * 0.2435);
+  font-size: calc(var(--sign-w) * 0.2433);
 }
 
 .sign.is-lit .sign__line {
