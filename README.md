@@ -30,7 +30,7 @@ Eine `.goodnotes`-Datei ist ein ZIP:
 | `schema.pb`, `document.info.pb` | Schema-Version, leer |
 
 Jedes Bild wird nur einmal gespeichert. Seiten verweisen auf ihr Papier, deshalb bleibt die Datei auch bei
-1000 Seiten mit demselben Bild klein.
+10.000 Seiten mit demselben Bild klein.
 
 Der Code dazu steht in [`js/goodnotes.js`](js/goodnotes.js).
 
@@ -47,7 +47,7 @@ Vercel liefert das Repo direkt aus. Jeder Push auf `main` wird veröffentlicht.
 
 ## Grenzen
 
-- höchstens 1000 Seiten und 50 Bilder
+- höchstens 10.000 Seiten und 50 Bilder
 - Bilder werden auf 2400 px an der langen Kante verkleinert und als JPEG gespeichert
 - Teilen mit Datei braucht einen Browser mit Web Share (Safari auf iPad und iPhone); sonst gibt es den Download
 

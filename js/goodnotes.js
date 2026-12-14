@@ -21,7 +21,7 @@
  */
 import { deflateSync } from './vendor/fflate.js';
 
-export const MAX_PAGES = 1000;
+export const MAX_PAGES = 10000;
 
 const SCHEMA = 24;
 /** Seiteneinheiten pro PDF-Punkt (A4 = 595,28 pt = 1091,35 Einheiten). */
@@ -207,6 +207,8 @@ function crc32(buf) {
  * ZIP mit denselben Einstellungen wie der Goodnotes-Export: Deflate, UTF-8-Namensflag,
  * keine Extra-Felder, Unix-Herkunft, Modus 100644.
  */
+const EMPTY_DEFLATED = deflateSync(new Uint8Array(0));
+
 function zip(files, date = new Date()) {
   const time = (date.getHours() << 11) | (date.getMinutes() << 5) | (date.getSeconds() >> 1);
   const day = (Math.max(0, date.getFullYear() - 1980) << 9) | ((date.getMonth() + 1) << 5) | date.getDate();
@@ -215,8 +217,9 @@ function zip(files, date = new Date()) {
   let offset = 0;
   for (const { name, data, level = 6 } of files) {
     const nm = utf8(name);
-    const raw = deflateSync(data, { level });
-    const crc = crc32(data);
+    // Tausende leere Notizdateien: nicht jedes Mal neu packen
+    const raw = data.length ? deflateSync(data, { level }) : EMPTY_DEFLATED;
+    const crc = data.length ? crc32(data) : 0;
     const lh = new Uint8Array(30 + nm.length);
     const lv = new DataView(lh.buffer);
     lv.setUint32(0, 0x04034b50, true);

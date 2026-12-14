@@ -128,30 +128,16 @@ svg {
   color: var(--black);
 }
 
-/* ───────── Licht, das dem Finger oder Zeiger folgt ───────── */
+/* ───────── Punktnetz im Hintergrund ───────── */
 
-.light {
+.bgnet {
   position: fixed;
   inset: 0;
   z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
-  background-image: radial-gradient(circle at center, rgba(255, 255, 255, 0.55) 1px, transparent 1.7px);
-  background-size: 28px 28px;
-  -webkit-mask-image: radial-gradient(
-    460px circle at var(--lx, 50%) var(--ly, 16%),
-    #000 0%,
-    rgba(0, 0, 0, 0.3) 48%,
-    transparent 76%
-  );
-  mask-image: radial-gradient(460px circle at var(--lx, 50%) var(--ly, 16%), #000 0%, rgba(0, 0, 0, 0.3) 48%, transparent 76%);
-  opacity: 0.6;
-}
-
-.light::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(560px circle at var(--lx, 50%) var(--ly, 16%), rgba(255, 255, 255, 0.16), transparent 70%);
 }
 
 /* ───────── Aufbau ───────── */
@@ -296,18 +282,8 @@ svg {
   }
 }
 
-.hero__lead {
-  max-width: 30em;
-  margin-top: 28px;
-  font-size: clamp(18px, 2.3vw, 21px);
-  line-height: 1.42;
-  text-wrap: pretty;
-}
-
-.hero__note {
-  margin-top: 10px;
-  color: var(--mute);
-  font-size: 15px;
+.hero {
+  min-width: 0;
 }
 
 /* ───────── Formular ───────── */
@@ -538,6 +514,10 @@ svg {
   text-shadow: var(--glow-2);
   outline: none;
   caret-color: var(--white);
+}
+
+.stepper__value[data-digits="5"] {
+  font-size: clamp(30px, 8.6vw, 56px);
 }
 
 .stepper:focus-within {
@@ -811,6 +791,17 @@ svg {
   mix-blend-mode: difference;
 }
 
+/* Die Datei entsteht im Hintergrund: der Balken pulsiert, bis sie fertig ist. */
+.go.is-building .go__fill {
+  animation: building 0.8s ease-in-out infinite alternate;
+}
+
+@keyframes building {
+  to {
+    opacity: 0.68;
+  }
+}
+
 .notice {
   padding: 14px 18px;
   border: var(--tube) solid var(--white);
@@ -870,9 +861,15 @@ svg {
 /* ───────── Fuß ───────── */
 
 .foot {
+  display: grid;
+  gap: 4px;
   padding-top: 8px;
   color: var(--half);
   font-size: 14px;
+}
+
+.foot p:first-child {
+  color: var(--mute);
 }
 
 .noscript {

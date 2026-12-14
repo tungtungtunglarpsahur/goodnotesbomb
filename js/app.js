@@ -1,4 +1,5 @@
 import { buildGoodnotes, cleanName, pageLayout, MAX_PAGES } from './goodnotes.js';
+import { startNetwork } from './network.js';
 
 const MAX_IMAGES = 50;
 /** Längste Bildkante in Pixeln und JPEG-Qualität der Seiten. */
@@ -53,6 +54,7 @@ const state = {
 let nextId = 1;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const number = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
+const int = new Intl.NumberFormat('de-DE');
 
 // ───────────────────────── Bilder lesen ─────────────────────────
 
@@ -180,6 +182,7 @@ function render() {
 
   // Seiten
   if (document.activeElement !== el.pages) el.pages.value = String(pages);
+  el.pages.dataset.digits = String(el.pages.value.length);
   el.minus.disabled = pages <= 1;
   el.plus.disabled = pages >= MAX_PAGES;
   for (const chip of document.querySelectorAll('.chip')) {
@@ -199,12 +202,13 @@ function render() {
 }
 
 function pagesHint(n, pages) {
-  const p = pages === 1 ? 'einer Seite' : `allen ${pages} Seiten`;
-  if (n === 0) return `Höchstens ${MAX_PAGES} Seiten.`;
+  const count = int.format(pages);
+  const p = pages === 1 ? 'einer Seite' : `allen ${count} Seiten`;
+  if (n === 0) return `Höchstens ${int.format(MAX_PAGES)} Seiten.`;
   if (n === 1) return pages === 1 ? 'Eine Seite mit deinem Bild.' : `Dasselbe Bild auf ${p}.`;
   if (pages === n) return 'Jedes Bild bekommt eine Seite, in deiner Reihenfolge.';
   if (pages < n) return pages === 1 ? 'Nur das erste Bild wird verwendet.' : `Nur die ersten ${pages} Bilder werden verwendet.`;
-  return `Die ${n} Bilder wiederholen sich der Reihe nach, bis ${pages} Seiten voll sind.`;
+  return `Die ${n} Bilder wiederholen sich der Reihe nach, bis ${count} Seiten voll sind.`;
 }
 
 function renderShots() {
@@ -261,9 +265,9 @@ function renderSequence(pages) {
     const li = document.createElement('li');
     const more = document.createElement('span');
     more.className = 'seq__more';
-    more.textContent = `+${pages - shown}`;
+    more.textContent = `+${int.format(pages - shown)}`;
     const label = document.createElement('span');
-    label.textContent = `bis ${pages}`;
+    label.textContent = `bis ${int.format(pages)}`;
     li.append(more, label);
     frag.append(li);
   }
@@ -320,8 +324,9 @@ async function create() {
       await frame();
     }
     progress(0.94, 'Datei wird gebaut');
+    el.go.classList.add('is-building');
     await frame();
-    const bytes = buildGoodnotes({ title, images, pageCount: pages, pageMode: mode, thumbnail });
+    const bytes = await build({ title, images, pageCount: pages, pageMode: mode, thumbnail });
     const file = new File([bytes], `${title}.goodnotes`, { type: 'application/octet-stream' });
     progress(1, 'Fertig');
     await frame();
@@ -339,7 +344,57 @@ async function create() {
     state.busy = false;
     render();
     notice('Die Datei konnte nicht erstellt werden. Versuch es mit weniger oder kleineren Bildern.');
+  } finally {
+    el.go.classList.remove('is-building');
   }
+}
+
+/**
+ * Baut die Datei in einem Worker, damit die Seite auch bei 10.000 Seiten flüssig bleibt.
+ * Startet der Worker nicht (alter Browser), wird direkt hier gebaut.
+ */
+function build(payload) {
+  return new Promise((resolve, reject) => {
+    const local = () => {
+      try {
+        resolve(buildGoodnotes(payload));
+      } catch (err) {
+        reject(err);
+      }
+    };
+    let worker;
+    try {
+      worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
+    } catch {
+      local();
+      return;
+    }
+    let ready = false;
+    const giveUp = setTimeout(() => {
+      if (ready) return;
+      worker.terminate();
+      local();
+    }, 4000);
+    worker.onmessage = ({ data }) => {
+      if (data.type === 'ready') {
+        ready = true;
+        clearTimeout(giveUp);
+        // Die Bilddaten wandern in den Worker, statt kopiert zu werden.
+        worker.postMessage(payload, [...payload.images.map((i) => i.jpeg.buffer), payload.thumbnail.buffer]);
+        return;
+      }
+      worker.terminate();
+      if (data.ok) resolve(data.bytes);
+      else reject(new Error(data.message));
+    };
+    worker.onerror = (e) => {
+      e.preventDefault?.();
+      clearTimeout(giveUp);
+      worker.terminate();
+      if (ready) reject(new Error(e.message || 'Worker abgebrochen'));
+      else local();
+    };
+  });
 }
 
 function showResult(pages) {
@@ -347,7 +402,7 @@ function showResult(pages) {
   const mb = file.size / 1048576;
   const size = mb >= 1 ? `${number.format(mb)} MB` : `${Math.max(1, Math.round(file.size / 1024))} KB`;
   el.resultName.textContent = file.name;
-  el.resultMeta.textContent = `${pages} ${pages === 1 ? 'Seite' : 'Seiten'}, ${size}`;
+  el.resultMeta.textContent = `${int.format(pages)} ${pages === 1 ? 'Seite' : 'Seiten'}, ${size}`;
   const sharing = canShare(file);
   el.share.hidden = !sharing;
   el.download.classList.toggle('btn--lit', !sharing);
@@ -386,11 +441,12 @@ function download() {
   a.remove();
 }
 
-/** Druckwelle vom Knopf aus, das Schild schaltet auf volle Kraft. */
+/** Druckwelle vom Ergebnis aus: das Schild schaltet auf volle Kraft, das Punktnetz fliegt auseinander. */
 function detonate() {
   el.sign.classList.add('is-lit');
   if (reducedMotion.matches) return;
   const r = el.result.getBoundingClientRect();
+  net.burst(r.left + r.width / 2, r.top + r.height / 2);
   el.blast.style.setProperty('--bx', `${r.left + r.width / 2}px`);
   el.blast.style.setProperty('--by', `${r.top + r.height / 2}px`);
   el.blast.classList.remove('is-on');
@@ -482,8 +538,9 @@ addEventListener('paste', (e) => {
 
 // Seiten
 el.pages.addEventListener('input', () => {
-  const digits = el.pages.value.replace(/\D/g, '').slice(0, 4);
+  const digits = el.pages.value.replace(/\D/g, '').slice(0, 5);
   if (digits !== el.pages.value) el.pages.value = digits;
+  el.pages.dataset.digits = String(digits.length);
   if (digits) setPages(digits);
 });
 el.pages.addEventListener('focus', () => el.pages.select());
@@ -507,17 +564,22 @@ function holdable(button, delta) {
     clearTimeout(timer);
     timer = null;
   };
-  const step = (delay, size) => {
+  let ticks = 0;
+  const step = (delay) => {
     fired = true;
+    ticks++;
+    // je länger gehalten, desto größere Schritte: 1, 5, 25, 100
+    const size = ticks < 8 ? 1 : ticks < 22 ? 5 : ticks < 44 ? 25 : 100;
     setPages(pageCount() + delta * size);
     if (button.disabled) return stop();
-    timer = setTimeout(() => step(Math.max(45, delay * 0.82), delay < 70 ? 5 : 1), delay);
+    timer = setTimeout(() => step(Math.max(45, delay * 0.82)), delay);
   };
   button.addEventListener('pointerdown', (e) => {
     if (e.button || button.disabled) return;
     stop();
     fired = false;
-    timer = setTimeout(() => step(140, 1), 380);
+    ticks = 0;
+    timer = setTimeout(() => step(140), 380);
   });
   button.addEventListener('pointerup', stop);
   for (const type of ['pointerleave', 'pointercancel', 'blur']) {
@@ -577,12 +639,13 @@ function fitSign(force = false) {
   }
 }
 
+const net = startNetwork($('bgnet'));
+
 fitSign();
 document.fonts?.ready.then(() => fitSign(true));
 new ResizeObserver(() => fitSign()).observe(el.sign.parentElement);
 
-// Ein Lichtkegel folgt Zeiger oder Finger und macht das Punktraster sichtbar.
-const root = document.documentElement;
+// Zeigerlicht innerhalb einer Röhre folgt Zeiger oder Finger.
 let pending = null;
 function onPointer(e) {
   pending = e;
@@ -590,8 +653,6 @@ function onPointer(e) {
   onPointer.raf = requestAnimationFrame(() => {
     onPointer.raf = 0;
     const { clientX, clientY, target } = pending;
-    root.style.setProperty('--lx', `${clientX}px`);
-    root.style.setProperty('--ly', `${clientY}px`);
     const glow = target instanceof Element ? target.closest('[data-glow]') : null;
     if (glow) {
       const r = glow.getBoundingClientRect();

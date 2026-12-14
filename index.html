@@ -24,11 +24,12 @@
     <link rel="preload" href="/fonts/instrument-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/css/style.css" />
     <link rel="modulepreload" href="/js/goodnotes.js" />
+    <link rel="modulepreload" href="/js/network.js" />
     <link rel="modulepreload" href="/js/vendor/fflate.js" />
     <script type="module" src="/js/app.js"></script>
   </head>
   <body>
-    <div class="light" aria-hidden="true"></div>
+    <canvas class="bgnet" id="bgnet" aria-hidden="true"></canvas>
 
     <main class="shell">
       <header class="hero">
@@ -36,10 +37,6 @@
           <span class="sign__line" aria-hidden="true"><i>G</i><i>O</i><i>O</i><i>D</i><i>N</i><i>O</i><i>T</i><i>E</i><i>S</i></span>
           <span class="sign__line" aria-hidden="true"><i>B</i><i>O</i><i>M</i><i>B</i></span>
         </h1>
-        <p class="hero__lead">
-          Mach aus einem oder mehreren Bildern ein Goodnotes-Dokument mit so vielen Seiten, wie du willst.
-        </p>
-        <p class="hero__note">Alles passiert auf deinem Gerät. Kein Bild wird hochgeladen.</p>
       </header>
 
       <form class="deck" id="deck" novalidate>
@@ -91,7 +88,7 @@
               inputmode="numeric"
               pattern="[0-9]*"
               autocomplete="off"
-              maxlength="4"
+              maxlength="5"
               value="1"
               aria-describedby="pages-hint"
             />
@@ -101,12 +98,11 @@
           </div>
           <div class="chips" role="group" aria-label="Seitenzahl schnell wählen">
             <button class="chip" type="button" data-pages="10">10</button>
-            <button class="chip" type="button" data-pages="50">50</button>
             <button class="chip" type="button" data-pages="100">100</button>
-            <button class="chip" type="button" data-pages="500">500</button>
-            <button class="chip" type="button" data-pages="1000">1000</button>
+            <button class="chip" type="button" data-pages="1000">1.000</button>
+            <button class="chip" type="button" data-pages="10000">10.000</button>
           </div>
-          <p class="hint" id="pages-hint">Höchstens 1000 Seiten.</p>
+          <p class="hint" id="pages-hint">Höchstens 10.000 Seiten.</p>
           <ol class="seq" id="seq" aria-label="Seitenfolge" hidden></ol>
         </section>
 
@@ -178,6 +174,7 @@
       </form>
 
       <footer class="foot">
+        <p>Alles passiert auf deinem Gerät. Kein Bild wird hochgeladen.</p>
         <p>Inoffizielles Werkzeug. Nicht mit Goodnotes verbunden.</p>
       </footer>
     </main>
