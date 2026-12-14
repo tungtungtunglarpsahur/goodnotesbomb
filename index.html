@@ -6,7 +6,7 @@
     <title>Bomb – AirDrop &amp; Goodnotes</title>
     <meta
       name="description"
-      content="Wähle AirDrop Bomb (Bilder so oft teilen, wie du willst) oder Goodnotes Bomb (Bilder als .goodnotes-Datei). Läuft komplett auf deinem Gerät."
+      content="Wähle AirDrop Bomb (Bilder & Videos so oft teilen, wie du willst) oder Goodnotes Bomb (Bilder als .goodnotes-Datei). Läuft komplett auf deinem Gerät."
     />
     <meta name="theme-color" content="#000000" />
     <meta name="color-scheme" content="dark" />
@@ -14,7 +14,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Bomb" />
     <meta property="og:title" content="Bomb – AirDrop &amp; Goodnotes" />
-    <meta property="og:description" content="AirDrop Bomb oder Goodnotes Bomb wählen, Bild rein, Anzahl wählen, los." />
+    <meta property="og:description" content="AirDrop Bomb oder Goodnotes Bomb wählen, Datei rein, Anzahl wählen, los." />
     <meta property="og:type" content="website" />
     <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
@@ -110,7 +110,8 @@
             </span>
             <span class="pick__name">AirDrop Bomb</span>
             <span class="pick__desc"
-              >Bild wählen, Anzahl wählen, teilen. Der Empfänger bekommt das Bild so oft, wie du es wählst.</span
+              >Bilder oder Videos wählen, Anzahl wählen, teilen. Alles geht unverändert raus – so oft, wie du
+              wählst.</span
             >
           </button>
           <button class="pick" type="button" data-mode="goodnotes" data-glow>
@@ -136,8 +137,10 @@
             <span class="drop__icon" aria-hidden="true">
               <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>
             </span>
-            <span class="drop__title">Bilder auswählen</span>
-            <span class="drop__sub">Eins oder mehrere. <span class="only-hover">Du kannst sie auch hierher ziehen.</span></span>
+            <span class="drop__title" id="drop-title">Bilder auswählen</span>
+            <span class="drop__sub" id="drop-sub"
+              >Eins oder mehrere. <span class="only-hover">Du kannst sie auch hierher ziehen.</span></span
+            >
           </label>
 
           <div class="shots" id="shots" hidden></div>

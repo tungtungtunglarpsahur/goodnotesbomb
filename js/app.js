@@ -14,7 +14,7 @@ const MODES = {
     name: 'AirDrop Bomb',
     logo: '#logo-airdrop',
     sign: ['AIRDROP', 'BOMB'],
-    title: 'AirDrop Bomb – Bilder sofort teilen',
+    title: 'AirDrop Bomb – Bilder & Videos teilen',
   },
   goodnotes: {
     name: 'Goodnotes Bomb',
@@ -27,7 +27,7 @@ const MODES = {
 /** Schnellwahlen je Modus. */
 const CHIPS = {
   goodnotes: [10, 100, 1000, 10000],
-  airdrop: [10, 25, 50, 100],
+  airdrop: [100, 200, 500],
 };
 
 const $ = (id) => document.getElementById(id);
@@ -40,6 +40,9 @@ const el = {
   sign: $('sign'),
   files: $('files'),
   drop: $('drop'),
+  lImages: $('l-images'),
+  dropTitle: $('drop-title'),
+  dropSub: $('drop-sub'),
   shots: $('shots'),
   shotsHint: $('shots-hint'),
   tools: $('tools'),
@@ -153,15 +156,47 @@ async function documentThumbnail(img, mode) {
   return new Uint8Array(await blob.arrayBuffer());
 }
 
+const isImageFile = (f) => f.type.startsWith('image/') || /\.(heic|heif)$/i.test(f.name);
+const isVideoFile = (f) => f.type.startsWith('video/');
+
+/** Vorschaubild für Videos: kein Dekodieren, ist sofort da. */
+const VIDEO_THUMB =
+  'data:image/svg+xml;charset=utf-8,' +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 68 91">' +
+      '<rect x="1" y="1" width="66" height="89" rx="7" fill="#000" stroke="#5e5e5e" stroke-width="2"/>' +
+      '<path d="M27 32l17 13.5L27 59Z" fill="#fff"/>' +
+      '<rect x="12" y="70" width="44" height="4" rx="2" fill="#2c2c2c"/>' +
+      '<rect x="12" y="70" width="16" height="4" rx="2" fill="#fff"/>' +
+      '</svg>',
+  );
+
+/** Ein Wortpaar, das zur Menge passt: alles Bilder → „Bild/Bilder“, sonst „Datei/Dateien“. */
+function kindWords() {
+  const allImages = state.images.every((i) => isImageFile(i.file));
+  return allImages ? { one: 'Bild', many: 'Bilder' } : { one: 'Datei', many: 'Dateien' };
+}
+
 async function addFiles(fileList) {
-  const files = Array.from(fileList || []).filter((f) => f.type.startsWith('image/') || /\.(heic|heif)$/i.test(f.name));
+  const files = Array.from(fileList || []).filter((f) => isImageFile(f) || isVideoFile(f));
   if (!files.length) return;
   hideNotice();
   const failed = [];
   let skipped = 0;
+  let videosRejected = 0;
   for (const file of files) {
     if (state.images.length >= MAX_IMAGES) {
       skipped++;
+      continue;
+    }
+    if (isVideoFile(file)) {
+      // Videos sind nur bei AirDrop dabei – dort gehen sie ohne Umweg raus.
+      if (state.mode === 'goodnotes') {
+        videosRejected++;
+        continue;
+      }
+      state.images.push({ id: nextId++, file, thumb: VIDEO_THUMB });
+      changed();
       continue;
     }
     try {
@@ -179,6 +214,8 @@ async function addFiles(fileList) {
         ? `„${failed[0]}“ konnte nicht gelesen werden. Probier es als JPG oder PNG.`
         : `${failed.length} Bilder konnten nicht gelesen werden. Probier sie als JPG oder PNG.`,
     );
+  } else if (videosRejected) {
+    notice('Videos gehen nur bei AirDrop Bomb – dort teilst du sie unverändert.');
   } else if (skipped) {
     notice(`Höchstens ${MAX_IMAGES} Bilder. ${skipped === 1 ? 'Ein Bild wurde' : `${skipped} Bilder wurden`} nicht hinzugefügt.`);
   }
@@ -235,6 +272,14 @@ function applyModeChrome() {
   el.plus.setAttribute('aria-label', airdrop ? 'Anzahl erhöhen' : 'Eine Seite mehr');
   el.seq.setAttribute('aria-label', airdrop ? 'Kopienfolge' : 'Seitenfolge');
   el.onlyGoodnotes.hidden = airdrop;
+  // AirDrop nimmt auch Videos entgegen, Goodnotes nur Bilder.
+  el.lImages.textContent = airdrop ? 'Dateien' : 'Bilder';
+  el.dropTitle.textContent = airdrop ? 'Dateien auswählen' : 'Bilder auswählen';
+  el.dropSub.innerHTML = airdrop
+    ? 'Bilder oder Videos – ohne Umweg. <span class="only-hover">Du kannst sie auch hierher ziehen.</span>'
+    : 'Eins oder mehrere. <span class="only-hover">Du kannst sie auch hierher ziehen.</span>';
+  el.files.accept = airdrop ? 'image/*,video/*' : 'image/*';
+  el.files.setAttribute('aria-label', airdrop ? 'Dateien auswählen' : 'Bilder auswählen');
   buildChips();
   const cap = airdrop ? MAX_COPIES : MAX_PAGES;
   if (state.pagesTouched && state.pages > cap) state.pages = cap;
@@ -287,8 +332,14 @@ function buildSign(lines) {
 
 // ───────────────────────── Zustand → Oberfläche ─────────────────────────
 
+/** Was in den aktuellen Modus zählt: bei Goodnotes nur Bilder, bei AirDrop alles. */
+function usableCount() {
+  if (state.mode === 'goodnotes') return state.images.filter((i) => isImageFile(i.file)).length;
+  return state.images.length;
+}
+
 function pageCount() {
-  return state.pagesTouched ? state.pages : Math.max(1, state.images.length);
+  return state.pagesTouched ? state.pages : Math.max(1, usableCount());
 }
 
 /** Jede Änderung macht ein fertiges Ergebnis ungültig. */
@@ -300,18 +351,20 @@ function changed() {
 function render() {
   const airdrop = state.mode === 'airdrop';
   const n = state.images.length;
+  const usable = usableCount();
   const amount = pageCount();
-  const has = n > 0;
+  const anything = n > 0;
+  const has = usable > 0;
 
-  // Bilder
-  el.drop.hidden = has;
-  el.shots.hidden = !has;
-  el.clear.hidden = !has;
+  // Bilder (auch Videos liegen im Raster, auch wenn Goodnotes sie nicht verwendet)
+  el.drop.hidden = anything;
+  el.shots.hidden = !anything;
+  el.clear.hidden = !anything;
   if (state.selected !== null && !state.images.some((i) => i.id === state.selected)) state.selected = null;
   renderShots();
   const index = state.images.findIndex((i) => i.id === state.selected);
   el.tools.hidden = index < 0;
-  el.shotsHint.hidden = !has || index >= 0 || n < 2;
+  el.shotsHint.hidden = !anything || index >= 0 || n < 2;
   el.moveBack.disabled = index <= 0;
   el.moveForth.disabled = index < 0 || index >= n - 1;
 
@@ -324,8 +377,9 @@ function render() {
   for (const chip of el.chips.children) {
     chip.setAttribute('aria-pressed', String(Number(chip.dataset.pages) === amount));
   }
-  el.pagesHint.textContent = airdrop ? copiesHint(n, amount) : pagesHint(n, amount);
-  renderSequence(amount);
+  el.pagesHint.textContent = airdrop ? copiesHint(n, amount) : pagesHint(usable, amount);
+  const seqList = airdrop ? state.images : state.images.filter((i) => isImageFile(i.file));
+  renderSequence(amount, seqList);
 
   // Erstellen / Teilen
   const done = airdrop ? Boolean(state.shared) : Boolean(state.result);
@@ -333,7 +387,7 @@ function render() {
   el.goHint.hidden = done || has;
   el.go.disabled = !has || state.busy;
   el.go.classList.toggle('is-busy', state.busy);
-  if (!state.busy) el.goLabel.textContent = airdrop ? 'Bilder teilen' : 'Datei erstellen';
+  if (!state.busy) el.goLabel.textContent = airdrop ? `${kindWords().many} teilen` : 'Datei erstellen';
   el.result.hidden = !done;
   el.modeSwitch.disabled = state.busy;
 }
@@ -350,11 +404,13 @@ function pagesHint(n, pages) {
 
 function copiesHint(n, amount) {
   const count = int.format(amount);
-  if (n === 0) return `Höchstens ${int.format(MAX_COPIES)} Bilder auf einmal.`;
-  if (n === 1) return amount === 1 ? 'Dein Bild wird einmal geteilt.' : `Dein Bild wird ${count} Mal geteilt.`;
-  if (amount === n) return 'Jedes Bild wird einmal geteilt.';
-  if (amount < n) return `Nur die ersten ${count} Bilder werden geteilt.`;
-  return `Die ${n} Bilder wiederholen sich, bis ${count} Kopien raus sind.`;
+  const { one, many } = kindWords();
+  const poss = one === 'Bild' ? 'Dein' : 'Deine';
+  if (n === 0) return `Höchstens ${int.format(MAX_COPIES)} auf einmal.`;
+  if (n === 1) return amount === 1 ? `${poss} ${one} wird einmal geteilt.` : `${poss} ${one} wird ${count} Mal geteilt.`;
+  if (amount === n) return `${one === 'Bild' ? 'Jedes' : 'Jede'} ${one} wird einmal geteilt.`;
+  if (amount < n) return `Nur die ersten ${count} ${many} werden geteilt.`;
+  return `Die ${n} ${many} wiederholen sich, bis ${count} Kopien raus sind.`;
 }
 
 function renderShots() {
@@ -365,7 +421,7 @@ function renderShots() {
     b.className = 'shot';
     b.dataset.id = String(image.id);
     b.setAttribute('aria-pressed', String(image.id === state.selected));
-    b.setAttribute('aria-label', `Bild ${i + 1} von ${state.images.length}`);
+    b.setAttribute('aria-label', `${isVideoFile(image.file) ? 'Video' : 'Bild'} ${i + 1} von ${state.images.length}`);
     const img = document.createElement('img');
     img.src = image.thumb;
     img.alt = '';
@@ -381,15 +437,15 @@ function renderShots() {
     add.type = 'button';
     add.className = 'shot shot--add';
     add.dataset.add = '1';
-    add.setAttribute('aria-label', 'Weitere Bilder hinzufügen');
+    add.setAttribute('aria-label', state.mode === 'airdrop' ? 'Weitere Dateien hinzufügen' : 'Weitere Bilder hinzufügen');
     add.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>';
     frag.append(add);
   }
   el.shots.replaceChildren(frag);
 }
 
-function renderSequence(amount) {
-  const n = state.images.length;
+function renderSequence(amount, list) {
+  const n = list.length;
   el.seq.hidden = n < 2;
   if (n < 2) {
     el.seq.replaceChildren();
@@ -400,8 +456,9 @@ function renderSequence(amount) {
   for (let p = 0; p < shown; p++) {
     const li = document.createElement('li');
     const img = document.createElement('img');
-    img.src = state.images[p % n].thumb;
-    img.alt = `Bild ${(p % n) + 1}`;
+    const item = list[p % n];
+    img.src = item.thumb;
+    img.alt = `${isVideoFile(item.file) ? 'Video' : 'Bild'} ${(p % n) + 1}`;
     const label = document.createElement('span');
     label.textContent = String(p + 1);
     li.append(img, label);
@@ -447,11 +504,13 @@ function progress(p, label) {
 }
 
 async function create() {
-  if (state.busy || !state.images.length) return;
+  // Nur Bilder werden zu Seiten – Videos bleiben der AirDrop-Bomb vorbehalten.
+  const pool = state.images.filter((i) => isImageFile(i.file));
+  if (state.busy || !pool.length) return;
   const pages = pageCount();
   const mode = new FormData(el.deck).get('mode') === 'a4' ? 'a4' : 'original';
   const title = cleanName(el.name.value);
-  const used = state.images.slice(0, Math.min(state.images.length, pages));
+  const used = pool.slice(0, Math.min(pool.length, pages));
 
   state.busy = true;
   hideNotice();
@@ -635,9 +694,10 @@ async function sendCopies() {
 
 function showShared() {
   const { count, firstName, imageCount } = state.shared;
+  const { many } = kindWords();
   const c = int.format(count);
-  el.resultName.textContent = imageCount === 1 ? `${c} × ${firstName}` : `${c} Bilder`;
-  el.resultMeta.textContent = imageCount === 1 ? `${c} Kopien geteilt` : `aus ${imageCount} Bildern geteilt`;
+  el.resultName.textContent = imageCount === 1 ? `${c} × ${firstName}` : `${c} ${many}`;
+  el.resultMeta.textContent = imageCount === 1 ? `${c} Kopien geteilt` : `aus ${imageCount} ${many} geteilt`;
   el.share.hidden = false;
   el.shareLabel.textContent = 'Nochmal teilen';
   el.download.hidden = true;

@@ -2,8 +2,9 @@
 
 Zwei Werkzeuge auf einer Seite. Beim Öffnen wählst du – oben links wechselst du jederzeit:
 
-- **AirDrop Bomb:** Bild oder Bilder wählen, Anzahl wählen, teilen. Der Empfänger bekommt jede Kopie als
-  eigenes Bild, z. B. dasselbe Bild 50 Mal. Läuft über das Share-Menü des Systems (AirDrop auf Apple-Geräten).
+- **AirDrop Bomb:** Bilder oder Videos wählen, Anzahl wählen, teilen. Der Empfänger bekommt jede Kopie als
+  eigenes File, z. B. dasselbe Video 200 Mal. Die Dateien gehen unverändert raus, ohne neues Kodieren.
+  Läuft über das Share-Menü des Systems (AirDrop auf Apple-Geräten).
 - **Goodnotes Bomb:** Macht aus einem oder mehreren Bildern eine `.goodnotes`-Datei mit so vielen Seiten,
   wie du willst.
 
@@ -43,9 +44,10 @@ Der Code dazu steht in [`js/goodnotes.js`](js/goodnotes.js).
 
 ## AirDrop Bomb
 
-Die Anzahl ist die Zahl der Kopien: gewähltes Bild mal Anzahl, die Dateien heißen `foto (1).jpg` …
-`foto (50).jpg` und wandern gemeinsam ins Share-Menü. Die Kopien werden nicht neu kodiert, der Empfänger
-bekommt die Datei, die du hochgeladen hast. Die Rechnung dazu steht in [`js/airdrop.js`](js/airdrop.js).
+Die Anzahl ist die Zahl der Kopien: gewählte Datei mal Anzahl, die Kopien heißen `foto (1).jpg` …
+`foto (200).jpg` und wandern gemeinsam ins Share-Menü. Schnellwahlen: 100, 200, 500. Videos werden
+mitgenommen, ohne sie auch nur anzusehen – sie gehen genauso unverändert raus wie Bilder, deshalb sind
+sie sofort da und sofort weg. Die Rechnung dazu steht in [`js/airdrop.js`](js/airdrop.js).
 
 ## Entwickeln
 
@@ -60,8 +62,8 @@ Vercel liefert das Repo direkt aus. Jeder Push auf `main` wird veröffentlicht.
 
 ## Grenzen
 
-- Goodnotes: höchstens 10.000 Seiten und 50 Bilder
-- AirDrop: höchstens 500 Kopien auf einmal, Share-Menü vorausgesetzt
+- Goodnotes: höchstens 10.000 Seiten und 50 Bilder, nur Bilder (Videos weist Goodnotes ab)
+- AirDrop: höchstens 50 Dateien und 500 Kopien auf einmal, Share-Menü vorausgesetzt
 - Bilder werden für die Goodnotes-Seiten auf 2400 px an der langen Kante verkleinert und als JPEG gespeichert;
   beim Teilen geht das Original raus
 - Teilen mit Dateien braucht einen Browser mit Web Share (Safari auf iPad und iPhone); sonst gibt es den Download
