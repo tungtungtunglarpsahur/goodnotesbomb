@@ -3,8 +3,8 @@
  * Nur reine Rechnung, damit es sich ohne Browser prüfen lässt.
  */
 
-/** Höchstens so viele Bilder auf einmal teilen – mehr will niemand per Share-Menü verschicken. */
-export const MAX_COPIES = 500;
+/** Höchstens so viele Kopien auf einmal teilen. */
+export const MAX_COPIES = 1000;
 
 /**
  * Reihenfolge der Kopien: die Bilder wiederholen sich der Reihe nach,

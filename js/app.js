@@ -27,7 +27,7 @@ const MODES = {
 /** Schnellwahlen je Modus. */
 const CHIPS = {
   goodnotes: [10, 100, 1000, 10000],
-  airdrop: [100, 200, 500],
+  airdrop: [100, 200, 500, 1000],
 };
 
 const $ = (id) => document.getElementById(id);
