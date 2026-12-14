@@ -643,7 +643,8 @@ const net = startNetwork($('bgnet'));
 
 fitSign();
 document.fonts?.ready.then(() => fitSign(true));
-new ResizeObserver(() => fitSign()).observe(el.sign.parentElement);
+// Das Schild selbst beobachten: seine Breite hängt auch an der Fensterhöhe, nicht nur an der Spalte.
+new ResizeObserver(() => fitSign()).observe(el.sign);
 
 // Zeigerlicht innerhalb einer Röhre folgt Zeiger oder Finger.
 let pending = null;
