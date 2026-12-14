@@ -45,7 +45,8 @@ Der Code dazu steht in [`js/goodnotes.js`](js/goodnotes.js).
 ## AirDrop Bomb
 
 Die Anzahl ist die Zahl der Kopien: gewählte Datei mal Anzahl, die Kopien heißen `foto (1).jpg` …
-`foto (200).jpg` und wandern gemeinsam ins Share-Menü. Schnellwahlen: 100, 200, 500. Videos werden
+`foto (1000).jpg` und wandern gemeinsam ins Share-Menü. Schnellwahlen: 100, 200, 500, 1000 – und was du
+dazwischen tippst, geht genauso genau raus. Videos werden
 mitgenommen, ohne sie auch nur anzusehen – sie gehen genauso unverändert raus wie Bilder, deshalb sind
 sie sofort da und sofort weg. Die Rechnung dazu steht in [`js/airdrop.js`](js/airdrop.js).
 
@@ -63,7 +64,7 @@ Vercel liefert das Repo direkt aus. Jeder Push auf `main` wird veröffentlicht.
 ## Grenzen
 
 - Goodnotes: höchstens 10.000 Seiten und 50 Bilder, nur Bilder (Videos weist Goodnotes ab)
-- AirDrop: höchstens 50 Dateien und 500 Kopien auf einmal, Share-Menü vorausgesetzt
+- AirDrop: höchstens 50 Dateien und 1.000 Kopien auf einmal, Share-Menü vorausgesetzt
 - Bilder werden für die Goodnotes-Seiten auf 2400 px an der langen Kante verkleinert und als JPEG gespeichert;
   beim Teilen geht das Original raus
 - Teilen mit Dateien braucht einen Browser mit Web Share (Safari auf iPad und iPhone); sonst gibt es den Download

@@ -37,5 +37,26 @@ test('die Namen sind eindeutig', () => {
 });
 
 test('Höchstens MAX_COPIES auf einmal', () => {
-  assert.equal(MAX_COPIES, 500);
+  assert.equal(MAX_COPIES, 1000);
+});
+
+test('die Anzahl kommt genau an: 1000, 500 und 270 Kopien', () => {
+  for (const amount of [1000, 500, 270, 1]) {
+    const order = copyOrder(1, amount);
+    assert.equal(order.length, amount, `${amount} Kopien`);
+    assert.ok(order.every((i) => i === 0), `${amount} Kopien zeigen auf dasselbe Bild`);
+  }
+});
+
+test('auch bei mehreren Bildern bleibt die Anzahl exakt', () => {
+  const order = copyOrder(7, 270);
+  assert.equal(order.length, 270);
+  assert.equal(order[269], 269 % 7, 'letzte Kopie liegt am richtigen Bild');
+});
+
+test('1000 Kopien heißen alle etwas anderes', () => {
+  const names = Array.from({ length: 1000 }, (_, i) => copyName('foto.jpg', i, 1000));
+  assert.equal(names[0], 'foto (1).jpg');
+  assert.equal(names[999], 'foto (1000).jpg');
+  assert.equal(new Set(names).size, 1000);
 });
